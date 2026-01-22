@@ -14,5 +14,5 @@ class StudiesConfig(AppConfig):
             initialize()
             logger.info("Gemini client initialized successfully.")
         except Exception as e:
-            logger.error(f"Failed to initialize Gemini client: {e}")
+            logger.exception(f"Failed to initialize Gemini client")
 

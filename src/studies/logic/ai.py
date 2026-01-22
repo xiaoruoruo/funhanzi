@@ -23,10 +23,15 @@ def initialize():
     if os.getenv("LANGFUSE_BASE_URL"):
         # Initialise Langfuse client and verify connectivity
         langfuse = get_client()
-        assert langfuse.auth_check(), "Langfuse auth failed - check your keys ✋"
-
-        from openinference.instrumentation.google_genai import GoogleGenAIInstrumentor
-        GoogleGenAIInstrumentor().instrument()
+        try:
+            ok = langfuse.auth_check()
+            if not ok:
+                print("Langfuse auth failed - check your keys ✋")
+            else:
+                from openinference.instrumentation.google_genai import GoogleGenAIInstrumentor
+                GoogleGenAIInstrumentor().instrument()
+        except Exception as e:
+            print(f"Error initializing Langfuse: {e}")
 
     api_key = os.getenv("GOOGLE_API_KEY")
     if not api_key:
