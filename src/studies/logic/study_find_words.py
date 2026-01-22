@@ -2,17 +2,12 @@ from dataclasses import dataclass
 from typing import List
 import logging
 import random
-from google import genai
-from pydantic import BaseModel
 
 from studies.models import WordEntry
 from . import selection
+from .sentence_gen import SentenceGenerator
 
 logger = logging.getLogger(__name__)
-
-
-class SentencesResponse(BaseModel):
-    sentences: List[str]
 
 
 @dataclass
@@ -54,7 +49,7 @@ def generate_content(characters: List[str]) -> dict:
     learned_chars = get_learned_chars()
     allowed_chars = set(characters).union(learned_chars)
 
-    # Filter for 2-character words, unique, and select 8 with score >= 0.8
+    # Filter for 2-character words with score >= 0.8
     two_char_words_filtered = []
     seen_words = set()
     for w, score in words_with_scores:
@@ -69,93 +64,24 @@ def generate_content(characters: List[str]) -> dict:
     logger.info(f"汉字: {characters} 词语: {selected_words}")
 
     if not selected_words:
-        logger.error(
-            "Error: Could not find enough words to generate the puzzle.",
-        )
+        logger.error("Error: Could not find enough words to generate the puzzle.")
         fallback_content = FindWordsContent(words=["错误"] * 8, sentence="无法生成句子")
         return fallback_content.to_dict()
 
-    allowed_chars_set = set(characters).union(learned_chars).union(set("，。"))
-    characters_set = set(characters)
-
-    words_str = ", ".join(selected_words)
-
-    client = genai.Client()
-    best_sentence = "无法生成句子"
-    best_score = -float("inf")
-    forbidden_chars = set()
-
-    for attempt in range(2):
-        if attempt > 0:
-            logger.info(f"Retrying sentence generation. Forbidden chars: {forbidden_chars}")
-
-        prompt_text = f"""
-你是一个小学语文老师。请根据以下词语：
-- 词语列表: '{words_str}'
-
-请生成5个包含部分词语的句子。
-每个句子必须满足以下条件：
-   - 长度在10到18个汉字。
-"""
-        if forbidden_chars:
-            prompt_text += f"   - 请不要使用以下生字: {''.join(forbidden_chars)}\n"
-
-        try:
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt_text,
-                config={
-                    "response_mime_type": "application/json",
-                    "response_schema": SentencesResponse,
-                },
-            )
-
-            response_data: SentencesResponse = response.parsed
-            candidate_sentences = response_data.sentences
-
-            for sentence in candidate_sentences:
-                if len(sentence) > 18:
-                    continue
-
-                score = 0
-                # Rule 1: +1 for each character in `characters`
-                for char in sentence:
-                    if char in characters_set:
-                        score += 1
-
-                # Rule 2: +4 for each word in `selected_words`
-                for word in selected_words:
-                    if word in sentence:
-                        score += 4
-
-                # Rule 3: -4 for each character not in `allowed_chars`
-                unknown_chars = []
-                for char in sentence:
-                    if char not in allowed_chars_set:
-                        score -= 4
-                        unknown_chars.append(char)
-                
-                if unknown_chars:
-                    forbidden_chars.update(unknown_chars)
-
-                logger.info(f"{score} points: {sentence} (unknown: {unknown_chars})")
-                if score > best_score:
-                    best_score = score
-                    best_sentence = sentence
-
-            if best_score >= 6:
-                break
-
-        except Exception as e:
-            logger.error(f"Could not generate or parse sentences: {e}")
-            break
-
-    if best_score < 6:
-        logger.warning("No great sentence generated, using fallback.")
-        logger.warning(f"Allowed chars count: {len(allowed_chars_set)}")
-        logger.warning(f"Best score: {best_score}")
+    # Configure sentence generator for puzzle mode
+    generator = SentenceGenerator(
+        known_chars=allowed_chars,
+        target_chars=set(characters),
+        target_words=set(selected_words),
+        reward_known_char=0.0,
+        penalty_unknown_char=-4.0
+    )
+    
+    best_sentence = generator.generate_puzzle_sentence(selected_words)
+    
+    # Use more specific fallback message if generation failed
+    if best_sentence == "无法生成句子":
         best_sentence = "无法为这些词语生成一个好的句子。"
-
 
     final_content = FindWordsContent(words=selected_words, sentence=best_sentence)
     return final_content.to_dict()
