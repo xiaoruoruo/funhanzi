@@ -3,6 +3,8 @@ import sys
 from google import genai
 from dotenv import load_dotenv
 
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+
 def get_gemini_client():
     """
     Initializes and returns a Gemini client.
@@ -40,7 +42,7 @@ def initialize():
         print("Error: Neither GOOGLE_API_KEY nor GEMINI_API_KEY found in environment variables.", file=sys.stderr)
         raise ValueError("Neither GOOGLE_API_KEY nor GEMINI_API_KEY found in environment variables.")
 
-def generate_content(client, prompt, model_name="gemini-2.5-flash"):
+def generate_content(client, prompt, model_name=DEFAULT_GEMINI_MODEL):
     """
     Wrapper function to generate content using the specified model and prompt.
     """

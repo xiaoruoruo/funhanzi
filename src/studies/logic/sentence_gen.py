@@ -5,6 +5,7 @@ from google import genai
 from pydantic import BaseModel
 
 from . import fsrs
+from .ai import DEFAULT_GEMINI_MODEL
 from studies.models import StudyLog
 
 logger = logging.getLogger(__name__)
@@ -85,7 +86,7 @@ class SentenceGenerator:
 
             try:
                 response = self.client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model=DEFAULT_GEMINI_MODEL,
                     contents=current_prompt,
                     config={
                         "response_mime_type": "application/json",

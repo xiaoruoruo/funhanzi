@@ -7,6 +7,7 @@ from google import genai
 from pydantic import BaseModel
 
 from . import words_gen, sentence_gen
+from .ai import DEFAULT_GEMINI_MODEL
 
 
 class TranslationPair(BaseModel):
@@ -64,7 +65,7 @@ def generate_content(characters: List[str]) -> List[dict]:
     # 1. Generate Word Matching Questions
     try:
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=DEFAULT_GEMINI_MODEL,
             contents=f"Translate the following Chinese words to English: '{words_str}'.",
             config={
                 "response_mime_type": "application/json",
@@ -130,7 +131,7 @@ def generate_content(characters: List[str]) -> List[dict]:
         
         try:
             response_sentences = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model=DEFAULT_GEMINI_MODEL,
                 contents=f"For each of the following Chinese sentences, provide the English translation and 3 incorrect Chinese sentences created by swapping word order. The incorrect sentences must use the same characters but have different meaning or be grammatically incorrect.\nSentences:\n{sentences_str}",
                 config={
                     "response_mime_type": "application/json",
