@@ -16,6 +16,7 @@ dependencies = [
     "whitenoise>=6.11.0",
     "langfuse>=4.15.4",
     "openinference-instrumentation-google-genai>=1.4.7",
+    "pypinyin>=0.56.0",
 ]
 
 [dependency-groups]
